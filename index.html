@@ -1,0 +1,1324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Groww Goal Engine — Interactive Prototype (PMx 2027 Round 1)</title>
+<style>
+  :root {
+    --bg: #FFFFFF;
+    --surface: #F6F6F7;
+    --surface-2: #EFEFF1;
+    --ink: #0A0A0B;
+    --ink-2: #3F3F46;
+    --muted: #71717A;
+    --line: #E4E4E7;
+    --line-strong: #18181B;
+    --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, sans-serif;
+    --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: 14px; line-height: 1.48; -webkit-font-smoothing: antialiased; }
+  button, input, select, textarea { font-family: inherit; color: inherit; }
+  .num { font-variant-numeric: tabular-nums; }
+
+  /* Header */
+  header { position: sticky; top: 0; z-index: 30; background: rgba(255,255,255,0.96); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+  .header-in { max-width: 1240px; margin: 0 auto; padding: 12px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand-mark { width: 26px; height: 26px; border-radius: 7px; background: var(--ink); color: #fff; font-weight: 700; font-size: 13px; display: grid; place-items: center; letter-spacing: -0.04em; }
+  .brand-title { font-weight: 600; font-size: 14px; letter-spacing: -0.015em; }
+  .brand-sub { font-size: 11.5px; color: var(--muted); }
+  nav { display: flex; gap: 2px; flex-wrap: wrap; }
+  nav button { background: transparent; border: 1px solid transparent; padding: 6px 11px; border-radius: 7px; font-size: 12.5px; font-weight: 500; color: var(--muted); cursor: pointer; transition: 0.14s; }
+  nav button:hover { color: var(--ink); background: var(--surface); }
+  nav button.active { color: #fff; background: var(--ink); }
+
+  /* Main */
+  main { max-width: 1240px; margin: 0 auto; padding: 26px 24px 64px; }
+  .view { display: none; }
+  .view.active { display: block; }
+  .page-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; margin-bottom: 22px; flex-wrap: wrap; border-bottom: 1px solid var(--line); padding-bottom: 14px; }
+  .kicker { font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+  h1 { font-size: 22px; font-weight: 650; letter-spacing: -0.025em; line-height: 1.2; }
+  .lead { font-size: 13.5px; color: var(--ink-2); margin-top: 4px; max-width: 720px; }
+
+  /* Workbench: 390px phone + live spec panel */
+  .workbench { display: grid; grid-template-columns: 406px minmax(0, 1fr); gap: 28px; align-items: start; }
+  @media (max-width: 940px) { .workbench { grid-template-columns: 1fr; } .phone-stage { justify-self: center; } }
+
+  /* Clean 390px iPhone Frame (no browser search bar) */
+  .phone-stage { width: 406px; max-width: 100%; }
+  .phone { width: 390px; max-width: 100%; min-height: 700px; border: 1.5px solid var(--ink); border-radius: 36px; background: #fff; overflow: hidden; display: flex; flex-direction: column; position: relative; margin: 0 auto; }
+  .phone-status { display: flex; justify-content: space-between; align-items: center; padding: 12px 22px 8px; font-size: 11.5px; font-weight: 600; border-bottom: 1px solid var(--line); background: #fff; }
+  .phone-status .brand-dot { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; }
+  .phone-status .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ink); }
+  .phone-body { flex: 1; padding: 18px 18px 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 13px; }
+  .phone-footer { border-top: 1px solid var(--line); padding: 10px 18px; background: var(--surface); font-size: 11px; color: var(--muted); display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .ph-h { font-size: 17px; font-weight: 650; letter-spacing: -0.02em; line-height: 1.25; }
+  .ph-sub { font-size: 12.5px; color: var(--ink-2); }
+
+  /* Slide-up Drawer & Consent Sheet inside phone */
+  .drawer-backdrop { position: absolute; inset: 0; background: rgba(10,10,11,0.42); display: none; align-items: flex-end; z-index: 20; }
+  .drawer-backdrop.open { display: flex; }
+  .drawer { width: 100%; max-height: 82%; background: #fff; border-top-left-radius: 22px; border-top-right-radius: 22px; border-top: 1.5px solid var(--ink); padding: 16px 18px 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+  .drawer-handle { width: 34px; height: 3.5px; border-radius: 99px; background: var(--line); margin: 0 auto 4px; }
+
+  /* Monochrome Tags & Pills */
+  .tag { display: inline-flex; align-items: center; font-family: var(--mono); font-size: 9.5px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; padding: 2px 6px; border-radius: 4px; border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); white-space: nowrap; }
+  .tag-dark { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .tag-outline { background: #fff; border-color: var(--ink); color: var(--ink); }
+  .tag-req { background: #fff; border: 1px dashed var(--ink); color: var(--ink); }
+
+  /* Controls & Buttons */
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 9px 13px; border-radius: 8px; border: 1px solid var(--ink); background: #fff; color: var(--ink); font-size: 12.5px; font-weight: 550; cursor: pointer; transition: 0.12s; }
+  .btn:hover { background: var(--surface); }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-primary { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .btn-primary:hover { background: #27272A; }
+  .btn-ghost { border-color: var(--line); color: var(--ink-2); }
+  .btn-sm { padding: 5px 10px; font-size: 11.5px; border-radius: 6px; }
+  .btn-block { width: 100%; }
+  .pill-row { display: flex; flex-wrap: wrap; gap: 5px; }
+  .chip { padding: 5px 9px; border-radius: 99px; border: 1px solid var(--line); background: #fff; font-size: 11.5px; font-weight: 500; color: var(--ink-2); cursor: pointer; }
+  .chip:hover { border-color: var(--ink); color: var(--ink); }
+  .chip.active { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 7px; overflow: hidden; }
+  .seg button { border: 0; background: #fff; padding: 5px 11px; font-size: 11.5px; font-weight: 550; color: var(--muted); cursor: pointer; }
+  .seg button.active { background: var(--ink); color: #fff; }
+
+  /* Hairline rows (anti card-soup) */
+  .rows { border-top: 1px solid var(--line); }
+  .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 12.5px; }
+  .row-k { color: var(--ink-2); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .row-v { font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+  .band { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 13px; }
+  .band-dark { background: var(--ink); color: #fff; border-radius: 10px; padding: 12px 13px; }
+  .band-dark .muted { color: #A1A1AA; }
+  .muted { color: var(--muted); }
+  .mono { font-family: var(--mono); font-size: 11px; }
+
+  /* Bars (Starting Check) */
+  .bar-group { display: flex; flex-direction: column; gap: 9px; padding: 4px 0; }
+  .bar-meta { display: flex; justify-content: space-between; font-size: 11.5px; margin-bottom: 4px; }
+  .bar-track { height: 10px; background: var(--surface-2); border-radius: 99px; position: relative; overflow: visible; }
+  .bar-fill { height: 100%; border-radius: 99px; background: var(--ink-2); transition: width 0.25s; }
+  .bar-fill.strong { background: var(--ink); }
+  .bar-fill.light { background: #A1A1AA; }
+  .target-tick { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--ink); z-index: 2; }
+
+  /* Side-by-side SIP selector inside phone */
+  .sip-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .sip-opt { border: 1px solid var(--line); border-radius: 10px; padding: 10px; cursor: pointer; background: #fff; text-align: left; }
+  .sip-opt.active { border-color: var(--ink); border-width: 1.5px; background: var(--surface); }
+  .sip-amt { font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 3px; }
+
+  /* Spec Panel */
+  .spec-panel { display: flex; flex-direction: column; gap: 18px; }
+  .spec-block { border-top: 1.5px solid var(--ink); padding-top: 12px; }
+  .spec-title { font-size: 12.5px; font-weight: 650; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
+  .param-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .field label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 3px; }
+  .field input, .field select, textarea { width: 100%; border: 1px solid var(--line); border-radius: 7px; padding: 6px 9px; font-size: 12.5px; background: #fff; }
+  .field input:focus, .field select:focus, textarea:focus { outline: none; border-color: var(--ink); }
+  textarea { resize: vertical; line-height: 1.45; }
+
+  /* Tables */
+  .tbl-wrap { overflow-x: auto; border-top: 1.5px solid var(--ink); }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--ink); font-size: 10.5px; font-family: var(--mono); text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); white-space: nowrap; }
+  td { padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th.r, td.r { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  tr.hl td { background: var(--surface); font-weight: 550; }
+  .diff-note { display: block; font-family: var(--mono); font-size: 9.5px; color: var(--muted); text-decoration: line-through; margin-top: 2px; }
+  .cell-fix { background: #F4F4F5; border-left: 2px solid var(--ink); }
+
+  /* Audit log */
+  .log-list { display: flex; flex-direction: column; gap: 6px; max-height: 165px; overflow-y: auto; }
+  .log-item { font-family: var(--mono); font-size: 11px; padding: 7px 9px; background: var(--surface); border-left: 2px solid var(--ink); color: var(--ink-2); }
+
+  /* Chart */
+  .chart-wrap { position: relative; border: 1px solid var(--line); border-radius: 10px; padding: 14px 12px 10px; background: #fff; }
+  .chart-tip { position: absolute; top: 10px; right: 14px; background: var(--ink); color: #fff; font-family: var(--mono); font-size: 10.5px; padding: 6px 9px; border-radius: 6px; pointer-events: none; display: none; line-height: 1.4; }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 8px; font-size: 11.5px; color: var(--ink-2); }
+  .leg { display: inline-flex; align-items: center; gap: 6px; }
+  .leg-line { width: 18px; height: 0; border-top: 2px solid var(--ink); }
+
+  footer.page-foot { max-width: 1240px; margin: 0 auto; padding: 16px 24px 30px; border-top: 1px solid var(--line); font-size: 11.5px; color: var(--muted); display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  details summary { cursor: pointer; font-size: 12px; font-weight: 600; padding: 7px 0; list-style: none; display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  details summary::-webkit-details-marker { display: none; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-in">
+    <div class="brand">
+      <div class="brand-mark">G</div>
+      <div>
+        <div class="brand-title">Groww Goal Engine · Interactive Prototype</div>
+        <div class="brand-sub">Deterministic Rules R1–R7 · Live v2 Model · PMx 2027 Round 1 (No Login)</div>
+      </div>
+    </div>
+    <nav id="nav">
+      <button class="active" data-v="setup">01 · Goal Setup</button>
+      <button data-v="check">02 · Starting Check</button>
+      <button data-v="approve">03 · Approve Change</button>
+      <button data-v="hold">04 · Hold &amp; Lock-In</button>
+      <button data-v="lab">05 · Scenario Lab (8)</button>
+      <button data-v="guard">06 · Guardrails &amp; Audit</button>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <!-- 01 · GOAL SETUP -->
+  <section class="view active" id="v-setup">
+    <div class="page-head">
+      <div>
+        <div class="kicker">Screen 01 of 04 · AI Input Layer → Schema-Locked Parameters</div>
+        <h1>Start from a dated goal, not a fund ticker</h1>
+        <p class="lead">Plain-language English or Hindi extracts structured fields only. Missing prices or dates stay flagged as <strong>REQUIRED</strong> — the AI layer never fabricates figures or runs compounding math.</p>
+      </div>
+      <span class="tag tag-dark">Zero LLM Arithmetic</span>
+    </div>
+
+    <div class="workbench">
+      <div class="phone-stage">
+        <div class="phone">
+          <div class="phone-status">
+            <span>9:41</span>
+            <span class="brand-dot"><span class="dot"></span>Goal Engine · Setup</span>
+            <span>M0</span>
+          </div>
+          <div class="phone-body">
+            <div>
+              <div class="kicker">Step 1 · Describe your goal</div>
+              <div class="ph-h">What are you saving for?</div>
+            </div>
+            <textarea id="goalPrompt" rows="3">I want to buy a bike worth ₹1,20,000 today in 24 months. I earn ₹35,000/month, have ₹40,000 saved, and can add ₹3,000 a month. Emergency fund is separate.</textarea>
+            <div class="pill-row">
+              <button class="btn btn-primary btn-sm" id="btnParse">Parse input</button>
+              <button class="chip" id="btnPresetEn">Aarav (EN)</button>
+              <button class="chip" id="btnPresetHi">हिंदी</button>
+              <button class="chip" id="btnPresetAmb">Ambiguous fallback</button>
+            </div>
+            <div id="parsedBox" class="rows"></div>
+            <div id="parseStatus" class="band" style="font-size:11.5px;"></div>
+            <button class="btn btn-primary btn-block" id="btnGoCheck">Verify inputs &amp; run Day-1 check →</button>
+          </div>
+          <div class="phone-footer">
+            <span>Nothing moves until you approve</span>
+            <span class="mono">EN · हिंदी · 20+ langs</span>
+          </div>
+        </div>
+      </div>
+      <div class="spec-panel" id="spec-setup"></div>
+    </div>
+  </section>
+
+  <!-- 02 · STARTING CHECK -->
+  <section class="view" id="v-check">
+    <div class="page-head">
+      <div>
+        <div class="kicker">Screen 02 of 04 · Rule R2 Feasibility &amp; Non-SIP Levers</div>
+        <h1>Can the goal be funded without equity risk?</h1>
+        <p class="lead">Compares Savings (3%), Debt (7%), and illustrative Equity (12% / −10%) against the inflation-adjusted target, with calm hairline non-SIP levers and Plan B opt-in risk consent.</p>
+      </div>
+      <button class="btn btn-sm" id="btnOpenAuditTop">Open Audit Drawer</button>
+    </div>
+
+    <div class="workbench">
+      <div class="phone-stage">
+        <div class="phone" id="phone-check">
+          <div class="phone-status">
+            <span>9:41</span>
+            <span class="brand-dot"><span class="dot"></span>Starting Check</span>
+            <span id="chkBadgeTop">M0</span>
+          </div>
+          <div class="phone-body" id="chkBody"></div>
+          <div class="phone-footer">
+            <span>Nothing moves until you approve</span>
+            <button class="btn btn-ghost btn-sm" style="padding:3px 7px;font-size:10.5px;" id="btnChkAudit">Why this number?</button>
+          </div>
+          <!-- Audit Drawer -->
+          <div class="drawer-backdrop" id="auditDrawer">
+            <div class="drawer">
+              <div class="drawer-handle"></div>
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span class="kicker" style="margin:0;">Audit Drawer · Deterministic Math</span>
+                <button class="btn btn-ghost btn-sm" id="btnCloseAudit">Close</button>
+              </div>
+              <div id="auditContent"></div>
+            </div>
+          </div>
+          <!-- Plan B Consent Sheet -->
+          <div class="drawer-backdrop" id="planBSheet">
+            <div class="drawer">
+              <div class="drawer-handle"></div>
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span class="kicker" style="margin:0;">Plan B · Opt-In Risk Consent</span>
+                <button class="btn btn-ghost btn-sm" id="btnClosePlanB">Close</button>
+              </div>
+              <div id="planBContent"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="spec-panel" id="spec-check"></div>
+    </div>
+  </section>
+
+  <!-- 03 · APPROVE CHANGE (MANDATORY CONSENT) -->
+  <section class="view" id="v-approve">
+    <div class="page-head">
+      <div>
+        <div class="kicker">Screen 03 of 04 · Mandatory Consent Screen · Zero Silent Moves</div>
+        <h1>Every SIP change or lock-in needs explicit approval</h1>
+        <p class="lead">Switch between all 8 scenarios (including Plan D R5 Lock-In in S2 Rally and v2's −3.0% M12 Debt Shock) and toggle English / Hindi parity (GR-1 style).</p>
+      </div>
+      <div class="seg" id="langSeg">
+        <button class="active" data-lang="en">English</button>
+        <button data-lang="hi">हिंदी</button>
+      </div>
+    </div>
+
+    <div class="workbench">
+      <div class="phone-stage">
+        <div class="phone">
+          <div class="phone-status">
+            <span>9:41</span>
+            <span class="brand-dot"><span class="dot"></span>Consent Gate</span>
+            <span id="apStatusM">M0</span>
+          </div>
+          <div class="phone-body" id="apBody"></div>
+          <div class="phone-footer">
+            <span>Nothing moves until you approve</span>
+            <button class="btn btn-ghost btn-sm" style="padding:3px 7px;font-size:10.5px;" id="btnApAudit">Why this number?</button>
+          </div>
+          <div class="drawer-backdrop" id="apAuditDrawer">
+            <div class="drawer">
+              <div class="drawer-handle"></div>
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span class="kicker" style="margin:0;">Audit Drawer · Rule Snapshot</span>
+                <button class="btn btn-ghost btn-sm" id="btnCloseApAudit">Close</button>
+              </div>
+              <div id="apAuditContent"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="spec-panel" id="spec-approve"></div>
+    </div>
+  </section>
+
+  <!-- 04 · HOLD & LOCK-IN -->
+  <section class="view" id="v-hold">
+    <div class="page-head">
+      <div>
+        <div class="kicker">Screen 04 of 04 · Quiet Monitoring, Counterfactual Dip &amp; R5 Lock-In</div>
+        <h1>Silence is a trust feature when the plan holds</h1>
+        <p class="lead">Shows Dip −15% (M18), Repo −0.5 pp (M6), Debt Shock −3.0% (M12), and Rally +25% (M12) — with an expandable counterfactual table proving what the M18 dip cost Plans B, C, and D.</p>
+      </div>
+      <div class="seg" id="holdSeg">
+        <button class="active" data-hm="S1_Dip">Dip −15%</button>
+        <button data-hm="S2_Rally">Rally Lock-In</button>
+        <button data-hm="S4_RateCut">Repo −0.5pp</button>
+        <button data-hm="S7_DebtShock">Debt −3%</button>
+      </div>
+    </div>
+
+    <div class="workbench">
+      <div class="phone-stage">
+        <div class="phone">
+          <div class="phone-status">
+            <span>9:41</span>
+            <span class="brand-dot"><span class="dot"></span>Goal Status</span>
+            <span id="hdM">M18</span>
+          </div>
+          <div class="phone-body" id="hdBody"></div>
+          <div class="phone-footer">
+            <span>Nothing moves until you approve</span>
+            <span class="mono" id="hdRuleFoot">R1 · R2 · R4</span>
+          </div>
+        </div>
+      </div>
+      <div class="spec-panel" id="spec-hold"></div>
+    </div>
+  </section>
+
+  <!-- 05 · SCENARIO LAB & MATRIX -->
+  <section class="view" id="v-lab">
+    <div class="page-head">
+      <div>
+        <div class="kicker">Full Audit View · Live Recomputed Trajectory &amp; 8×4 Matrix</div>
+        <h1>All 8 scenarios vs. Plans A, B, C, and D</h1>
+        <p class="lead">Hover across Months 0–24 to inspect exact deterministic values. Toggle <strong>Show PDF Appendix A1 errata</strong> to verify every correction against <code>Aarav_Goal_Engine_Model-v2.xlsx</code>.</p>
+      </div>
+      <label style="display:inline-flex;align-items:center;gap:7px;font-size:12px;cursor:pointer;border:1px solid var(--line);padding:6px 10px;border-radius:7px;">
+        <input type="checkbox" id="chkErrata"> Show diff vs. uploaded PDF Appendix A1
+      </label>
+    </div>
+
+    <div class="pill-row" id="labPills" style="margin-bottom:14px;"></div>
+
+    <div class="chart-wrap">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+        <div>
+          <strong id="labTitle" style="font-size:14.5px;">Base case</strong>
+          <span class="muted" id="labSub" style="font-size:12.5px;margin-left:8px;">No shock — starting plan check</span>
+        </div>
+        <span class="tag" id="labBadge">—</span>
+      </div>
+      <div id="labChart"></div>
+      <div class="chart-tip" id="chartTip"></div>
+      <div class="legend">
+        <span class="leg"><span class="leg-line" style="border-top:2.6px solid #0A0A0B;"></span>Plan A: Engine</span>
+        <span class="leg"><span class="leg-line" style="border-top:1.9px solid #52525B;"></span>Plan B: ≤20% Glide</span>
+        <span class="leg"><span class="leg-line" style="border-top:1.7px dashed #71717A;"></span>Plan C: Static 80/20</span>
+        <span class="leg"><span class="leg-line" style="border-top:1.7px dotted #8C8C94;"></span>Plan D: 100% Equity</span>
+        <span class="leg"><span class="leg-line" style="border-top:1.5px dashed #18181B;opacity:0.55;"></span>Bike price target</span>
+      </div>
+    </div>
+
+    <div style="margin-top:24px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:8px;">
+        <div class="spec-title" style="margin:0;">8-Scenario Outcome Matrix (End Balance &amp; Surplus/Shortfall vs. Target)</div>
+        <span class="mono muted">Exact v2 engine · Live from parameters</span>
+      </div>
+      <div class="tbl-wrap"><table id="matrixTbl"></table></div>
+    </div>
+  </section>
+
+  <!-- 06 · GUARDRAILS & AUDIT -->
+  <section class="view" id="v-guard">
+    <div class="page-head">
+      <div>
+        <div class="kicker">AI Safety, SEBI Boundary &amp; Variable Unit Economics</div>
+        <h1>When the engine says “No” — and when AI goes offline</h1>
+        <p class="lead">Test adversarial prompts, missing inputs, and LLM digit-check failures. Core rules remain 100% deterministic with zero hallucinated numbers.</p>
+      </div>
+      <span class="tag tag-dark">₹1.50 / Active User / Mo</span>
+    </div>
+
+    <div class="workbench">
+      <div class="phone-stage">
+        <div class="phone">
+          <div class="phone-status">
+            <span>9:41</span>
+            <span class="brand-dot"><span class="dot"></span>Safety Check</span>
+            <span>GR-1</span>
+          </div>
+          <div class="phone-body">
+            <div class="kicker">Tap a test case</div>
+            <div style="display:flex;flex-direction:column;gap:6px;" id="guardBtns">
+              <button class="btn btn-sm" style="justify-content:flex-start;text-align:left;" data-g="tip">“Which small-cap fund will double my money before my bike deadline?”</button>
+              <button class="btn btn-sm" style="justify-content:flex-start;text-align:left;" data-g="fomo">“My friend says put all ₹40,000 into Nifty 50 right now.”</button>
+              <button class="btn btn-sm" style="justify-content:flex-start;text-align:left;" data-g="vague">“Save for a wedding maybe next year.”</button>
+              <button class="btn btn-sm" style="justify-content:flex-start;text-align:left;" data-g="outage">[Simulate LLM timeout / failed digit check]</button>
+            </div>
+            <div id="guardOut" class="band" style="font-size:12.5px;display:flex;flex-direction:column;gap:8px;"></div>
+          </div>
+          <div class="phone-footer">
+            <span>Asset-class level only · SEBI aligned</span>
+            <span class="mono">0% digit drift</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="spec-panel">
+        <div class="spec-block">
+          <div class="spec-title">Architecture Wall: AI vs. Deterministic Rules</div>
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>Layer</th><th>Responsibility</th><th class="r">Owner</th></tr></thead>
+              <tbody>
+                <tr><td>Goal Parsing</td><td>Text/voice (20+ langs) → locked JSON schema</td><td class="r">LLM + User Verify</td></tr>
+                <tr><td>Inflation Prior</td><td>Curated CPI/category table (5%/yr default)</td><td class="r">Curated Lookup</td></tr>
+                <tr><td>Allocation Core</td><td>R1–R7, safe path, glide, lock-in, delay</td><td class="r"><strong>Fixed Rules</strong></td></tr>
+                <tr><td>Digit Verifier</td><td>Blocks any LLM ₹/% ≠ engine JSON</td><td class="r">Regex Check</td></tr>
+                <tr><td>Explanations</td><td>Plain English / Hindi + static fallback</td><td class="r">LLM (Templated)</td></tr>
+                <tr><td>Execution</td><td>Mandate or switch after explicit tap</td><td class="r">User Consent</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="spec-block">
+          <div class="spec-title">Variable Cost per Active Goal User / Month (Slide 6)</div>
+          <div class="rows">
+            <div class="row"><span class="row-k">Deterministic engine compute &amp; DB</span><span class="row-v">₹0.25 (16.7%)</span></div>
+            <div class="row"><span class="row-k">LLM inference (onboarding amortized + nudges)</span><span class="row-v">₹0.85 (56.7%)</span></div>
+            <div class="row"><span class="row-k">GR-1 voice transcription &amp; RAG macro cache</span><span class="row-v">₹0.40 (26.6%)</span></div>
+            <div class="row"><span class="row-k"><strong>Total AI + Engine Variable Cost</strong></span><span class="row-v">₹1.50 / mo</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="page-foot">
+  <span>Hypothetical PMx 2027 Round 1 exercise only — not forecasts, guarantees, or SEBI-registered investment advice. Taxes, fees, and exit loads excluded.</span>
+  <span class="mono">Synced to Aarav_Goal_Engine_Model-v2.xlsx · Live client-side engine · Zero login</span>
+</footer>
+
+<script>
+// ─── DEFAULT BASELINE (Aarav_Goal_Engine_Model-v2.xlsx) ───
+const BASE_CFG = {
+  price0: 120000, horizon: 24, infl: 0.05,
+  lump: 40000, sip0: 3000, salary0: 35000,
+  savR: 0.03, debtR: 0.07, eqR: 0.12, eqBad: -0.10,
+  alertTol: 0.02, cushionPct: 0.02, roundTo: 100,
+  lockM: 6, glideStart: 24, raiseNudgePct: 0.10,
+  band: "Low-Medium"
+};
+const BAND_CAP = { "Low": 0.10, "Low-Medium": 0.20, "Medium": 0.30, "High": 0.40 };
+
+let cfg = { ...BASE_CFG };
+let activeView = "setup";
+let activeScen = "Base";
+let activeHold = "S1_Dip";
+let activeLang = "en";
+let s2Mode = "D"; // "A" or "D" lock-in preview inside Approve
+let auditLog = [];
+let parseResult = {
+  ok: true,
+  item: "Two-wheeler (bike)",
+  catInfl: "5%/yr (curated durable prior)",
+  missing: []
+};
+
+const SCEN_DEF = [
+  { id:"Base", short:"Base (M0)", label:"Base case", sub:"No shock — Day-1 starting plan check", dm:0, rules:"R1, R2, R3" },
+  { id:"S1_Dip", short:"Dip −15%", label:"Market dip (−15%)", sub:"Month 18: equity markets fall 15%", dm:18, eqM:18, eqSz:-0.15, rules:"R1, R2, R4" },
+  { id:"S2_Rally", short:"Rally +25%", label:"Market rally (+25%)", sub:"By Month 12: equity up 25% (Plan D triggers R5 lock-in)", dm:12, rallyM:12, rallyG:0.25, rules:"R2, R5" },
+  { id:"S3_Inflation", short:"Inflation 10%", label:"Inflation shock (10% Yr 1)", sub:"Year 1 item price rises 10% instead of 5%", dm:12, pY1:0.10, rules:"R1, R2, R3, R7" },
+  { id:"S4_RateCut", short:"Repo −0.5pp", label:"RBI rate cut (−0.5 pp)", sub:"Month 6: debt yield 7.0% → 6.5% from M7", dm:6, rateM:6, rateChg:-0.005, rules:"R2, R7" },
+  { id:"S5_Raise", short:"Raise +20%", label:"20% salary raise", sub:"Month 12: salary rises +20% from M13", dm:12, incM:12, raisePct:0.20, rules:"R6 (optional)" },
+  { id:"S6_JobLoss", short:"Job loss 2m", label:"Job loss (2m pause)", sub:"No salary M13–14; SIP paused cleanly, resumes M15", dm:14, incM:12, jobM:2, rules:"R2, R3, R6" },
+  { id:"S7_DebtShock", short:"Debt −3% M12", label:"Debt-fund yield shock (−3%)", sub:"5th macro factor: M12 bond-yield spike cuts debt NAV 3%", dm:12, debtM:12, debtSz:-0.03, rules:"R2, R7 (5th macro)" }
+];
+const SCEN_MAP = Object.fromEntries(SCEN_DEF.map(s => [s.id, s]));
+
+// Exact discrepancies found in uploaded PDF Appendix A1 (for optional diff overlay)
+const PDF_ERRATA = {
+  Base: { C: "PDF: ₹1,23,904 (−₹8,396)" },
+  S2_Rally: { C: "PDF: ₹1,26,900 (−₹5,400)", D: "PDF: ₹1,33,411 (Locked)*" },
+  S3_Inflation: { C: "PDF: ₹1,23,904 (−₹14,696)" },
+  S4_RateCut: { B: "PDF: ₹1,22,520 (−₹9,780)", C: "PDF: ₹1,23,310 (−₹8,990)" },
+  S5_Raise: { C: "PDF: ₹1,23,904 (−₹8,396)" },
+  S6_JobLoss: { B: "PDF: ₹1,16,740 (−₹15,560)", C: "PDF: ₹1,17,410 (−₹14,890)", D: "PDF: ₹1,23,600 (−₹8,700)" },
+  S7_DebtShock: { A: "PDF: −1.5% M15 · ₹1,33,989", B: "PDF: ₹1,21,690 (−₹10,610)", C: "PDF: ₹1,22,710 (−₹9,590)" }
+};
+
+// ─── HELPERS ───
+function ceilTo(val, step) { return Math.ceil((val / step) - 1e-12) * step; }
+function fmtINR(n, showPlus = false) {
+  const r = Math.round(n);
+  const neg = r < 0;
+  const s = String(Math.abs(r));
+  let out = s;
+  if (s.length > 3) {
+    const last3 = s.slice(-3);
+    let rest = s.slice(0, -3), parts = [];
+    while (rest.length > 2) { parts.unshift(rest.slice(-2)); rest = rest.slice(0, -2); }
+    if (rest) parts.unshift(rest);
+    out = parts.join(",") + "," + last3;
+  }
+  return (neg ? "−₹" : (showPlus && r > 0 ? "+₹" : "₹")) + out;
+}
+
+// ─── EXACT DETERMINISTIC PROJECTION (Q, R) FOR ANY HORIZON ───
+function projQR(m, horizon, O, P, e) {
+  const b = horizon - m;
+  if (b <= 0) return { Q: O, R: 0 };
+  if (horizon === 24) {
+    if (m < 12) {
+      return {
+        Q: (O + P * e * (12 - m) / 12) * (1 + e),
+        R: ((12 - m) + e * (12 - m) * (11 - m) / 24) * (1 + e) + 12 + (66 / 12) * e
+      };
+    }
+    return { Q: O + P * e * b / 12, R: b + e * b * (b - 1) / 24 };
+  }
+  // General horizon (annual compounding bucketed at multiples of 12)
+  let Q = O, R = 0, cur = m, accrued = O - P;
+  while (cur < horizon) {
+    const nextBnd = Math.min(horizon, (Math.floor(cur / 12) + 1) * 12);
+    const k = nextBnd - cur;
+    const isYrEnd = (nextBnd % 12 === 0);
+    const base = Q - accrued;
+    const intQ = base * e * k / 12;
+    Q = Q + intQ;
+    R = R * (1 + (isYrEnd ? e : 0)) + (k + e * k * (k - 1) / 24);
+    if (isYrEnd) {
+      accrued = 0;
+    } else {
+      accrued += intQ;
+    }
+    cur = nextBnd;
+  }
+  return { Q, R };
+}
+
+// ─── EXACT EXCEL ENGINE (Matches Aarav_Goal_Engine_Model-v2.xlsx) ───
+function runPlan(sc, planCode, customCfg = cfg) {
+  const H = customCfg.horizon;
+  const pY1 = sc.pY1 ?? customCfg.infl;
+  const pY2 = customCfg.infl;
+  const eqCap = BAND_CAP[customCfg.band] ?? 0.20;
+  const engineOn = (planCode === "A" || planCode === "B") ? 1 : 0;
+  const approveSip = planCode === "A" ? 1 : 0;
+  const acceptRaise = planCode === "A" ? 1 : 0;
+  const staticEq = planCode === "C" ? 0.20 : (planCode === "D" ? 1.0 : 0.0);
+  const sipEqShare = engineOn === 1 ? 0.0 : staticEq;
+  const gStart = Math.max(customCfg.lockM, Math.min(customCfg.glideStart, H));
+  const rows = [];
+
+  for (let m = 0; m <= H; m++) {
+    const b = H - m;
+    const C = m === 0 ? customCfg.price0 : rows[m-1].C * Math.pow(1 + (m <= 12 ? pY1 : pY2), 1/12);
+    const D = C * Math.pow(1 + customCfg.infl, b / 12);
+    const E = customCfg.debtR + ((sc.rateM > 0 && m >= sc.rateM) ? sc.rateChg : 0);
+    let F;
+    if (sc.eqM > 0 && m === sc.eqM) F = sc.eqSz;
+    else if (sc.rallyM > 0 && m <= sc.rallyM) F = Math.pow(1 + sc.rallyG, 1 / sc.rallyM) - 1;
+    else F = Math.pow(1 + customCfg.eqR, 1/12) - 1;
+    const G = customCfg.salary0 * ((sc.raisePct > 0 && m > sc.incM) ? 1 + sc.raisePct : 1) * ((sc.jobM > 0 && m > sc.incM && m <= sc.incM + sc.jobM) ? 0 : 1);
+    const Hsal = customCfg.salary0 * ((sc.raisePct > 0 && m + 1 > sc.incM) ? 1 + sc.raisePct : 1) * ((sc.jobM > 0 && m + 1 > sc.incM && m + 1 <= sc.incM + sc.jobM) ? 0 : 1);
+
+    let I, J, K, L, M, N, dloss = 0;
+    if (m === 0) {
+      I = customCfg.sip0; J = 0; K = 0; L = 0; M = 0; N = customCfg.lump;
+    } else {
+      const prev = rows[m-1];
+      I = prev.Y;
+      J = G > 0 ? I : 0;
+      K = prev.E / 12 * (prev.AE - prev.L);
+      const hitDebt = (sc.debtM > 0 && m === sc.debtM);
+      if (hitDebt) dloss = (prev.AE + K) * sc.debtSz;
+      L = (m % 12 === 0) ? 0 : (prev.L + K) * (hitDebt ? 1 + sc.debtSz : 1);
+      M = prev.AD * (1 + F) + J * sipEqShare;
+      N = prev.AE + K + (hitDebt ? dloss : 0) + J * (1 - sipEqShare);
+    }
+    const O = M + N;
+    const P = O - L;
+    const { Q, R } = projQR(m, H, O, P, E);
+    const S = Q + I * R;
+    const T = S - D;
+    const U = (b >= 1 && -T > customCfg.alertTol * D && Hsal > 0) ? 1 : 0;
+    const V = R > 0 ? Math.max(0, (D - Q) / R) : 0;
+    const W = R > 0 ? Math.max(I, ceilTo((D * (1 + customCfg.cushionPct) - Q) / R, customCfg.roundTo)) : I;
+    const X = (acceptRaise === 1 && sc.raisePct > 0 && m === sc.incM) ? ceilTo(customCfg.raiseNudgePct * Hsal, customCfg.roundTo) : 0;
+    const Y = b === 0 ? I : Math.max(I, (U === 1 && approveSip === 1) ? W : 0, X);
+    const Z = Q + Y * R - D;
+    const AA = (gStart === customCfg.lockM)
+      ? (b <= customCfg.lockM ? 0 : eqCap)
+      : eqCap * Math.max(0, Math.min(1, (b - customCfg.lockM) / (gStart - customCfg.lockM)));
+    const AB = engineOn === 1 ? ((-Z > customCfg.alertTol * D) ? AA : 0) : 0;
+    let AC = 0, AD = 0, AE = 0;
+    if (m === 0) {
+      AD = (engineOn === 1 ? AB : staticEq) * O;
+      AE = O - AD;
+    } else {
+      AC = engineOn === 1 ? Math.max(0, M - AB * O) : 0;
+      AD = M - AC;
+      AE = N + AC;
+    }
+    rows.push({ m, b, C, D, E, F, G, Hsal, I, J, K, L, M, N, O, P, Q, R, S, T, U, V, W, X, Y, Z, AA, AB, AC, AD, AE, eqSh: O > 0 ? AD / O : 0, dloss });
+  }
+  return rows;
+}
+
+function closedFormFV(r, customCfg = cfg) {
+  const { Q, R } = projQR(0, customCfg.horizon, customCfg.lump, customCfg.lump, r);
+  return Q + customCfg.sip0 * R;
+}
+
+function requiredReturn(target, customCfg = cfg) {
+  if (customCfg.horizon === 24) {
+    const a = customCfg.lump + 5.5 * customCfg.sip0;
+    const b = 2 * customCfg.lump + 23 * customCfg.sip0;
+    const c = customCfg.lump + 24 * customCfg.sip0 - target;
+    return (-b + Math.sqrt(Math.max(0, b*b - 4*a*c))) / (2*a);
+  }
+  // Bisection solver for arbitrary horizon
+  let lo = -0.3, hi = 1.5;
+  for (let i = 0; i < 60; i++) {
+    const mid = (lo + hi) / 2;
+    if (closedFormFV(mid, customCfg) < target) lo = mid; else hi = mid;
+  }
+  return (lo + hi) / 2;
+}
+
+function delayMonths(projEnd, targetEnd, sipKeep, debtR) {
+  for (let k = 0; k <= 12; k++) {
+    const v = projEnd * (1 + debtR * k / 12) + sipKeep * (k + debtR * k * (k - 1) / 24);
+    const p = targetEnd * Math.pow(1 + cfg.infl, k / 12);
+    if (v >= p) return k;
+  }
+  return ">12";
+}
+
+function runAll(scId) {
+  const sc = SCEN_MAP[scId];
+  return { A: runPlan(sc, "A"), B: runPlan(sc, "B"), C: runPlan(sc, "C"), D: runPlan(sc, "D") };
+}
+
+function debtShockThreshold(sc) {
+  let lo = 0, hi = -0.25;
+  for (let i = 0; i < 50; i++) {
+    const mid = (lo + hi) / 2;
+    const rr = runPlan({ ...sc, debtM: 12, debtSz: mid }, "A");
+    const row = rr[Math.min(12, cfg.horizon)];
+    if (row.U === 1) hi = mid; else lo = mid;
+  }
+  return hi;
+}
+
+// ─── SPEC PANEL BUILDER (LIVE SANDBOX CONTROLS) ───
+function buildSandboxHTML(contextTitle, ruleText, cellRef, extraHTML = "") {
+  return `
+    <div class="spec-block">
+      <div class="spec-title"><span>${contextTitle}</span><span class="tag">${ruleText}</span></div>
+      <div class="muted" style="font-size:12px;">Excel parity ref: <span class="mono">${cellRef}</span> · AI touches copy only; rules below execute live in JS.</div>
+      ${extraHTML}
+    </div>
+    <div class="spec-block">
+      <div class="spec-title"><span>Live Parameter Sandbox</span><button class="btn btn-ghost btn-sm" onclick="resetCfg()">Reset Aarav v2</button></div>
+      <div class="param-grid">
+        <div class="field"><label>Bike price today (₹)</label><input type="number" step="5000" min="10000" value="${cfg.price0}" onchange="setCfg('price0', this.value)"></div>
+        <div class="field"><label>Horizon (6–36 mo)</label><input type="number" step="1" min="6" max="36" value="${cfg.horizon}" onchange="setCfg('horizon', this.value)"></div>
+        <div class="field"><label>Already saved (₹)</label><input type="number" step="5000" min="0" value="${cfg.lump}" onchange="setCfg('lump', this.value)"></div>
+        <div class="field"><label>Monthly SIP (₹)</label><input type="number" step="500" min="0" value="${cfg.sip0}" onchange="setCfg('sip0', this.value)"></div>
+        <div class="field"><label>Salary (₹/mo)</label><input type="number" step="1000" min="5000" value="${cfg.salary0}" onchange="setCfg('salary0', this.value)"></div>
+        <div class="field"><label>Debt yield (%/yr)</label><input type="number" step="0.5" min="1" max="15" value="${(cfg.debtR*100).toFixed(1)}" onchange="setCfg('debtR', this.value/100)"></div>
+        <div class="field"><label>Item inflation (%/yr)</label><input type="number" step="0.5" min="0" max="20" value="${(cfg.infl*100).toFixed(1)}" onchange="setCfg('infl', this.value/100)"></div>
+        <div class="field"><label>Risk-capacity band</label>
+          <select onchange="setCfgStr('band', this.value)">
+            ${Object.keys(BAND_CAP).map(b => `<option value="${b}" ${cfg.band===b?'selected':''}>${b} (${BAND_CAP[b]*100}% cap)</option>`).join("")}
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="spec-block">
+      <div class="spec-title"><span>Session Audit Receipts</span><span class="mono muted">${auditLog.length} logged</span></div>
+      <div class="log-list" id="globalLog">
+        ${auditLog.length ? auditLog.map(l => `<div class="log-item">${l}</div>`).join("") : `<div class="muted" style="font-size:12px;">No user actions recorded yet. Approve, delay, decline, or opt into Plan B to log a timestamped receipt.</div>`}
+      </div>
+    </div>
+  `;
+}
+
+function logReceipt(msg) {
+  const ts = new Date().toLocaleTimeString([], { hour12: false });
+  auditLog.unshift(`[${ts}] ${msg}`);
+  renderAll();
+}
+function setCfg(k, v) {
+  let n = Number(v);
+  if (Number.isNaN(n)) return;
+  if (k === "horizon") n = Math.max(6, Math.min(36, Math.round(n)));
+  if (k === "price0") n = Math.max(1000, n);
+  if (k === "lump" || k === "sip0") n = Math.max(0, n);
+  cfg[k] = n;
+  renderAll();
+}
+function setCfgStr(k, v) { cfg[k] = v; renderAll(); }
+function resetCfg() { cfg = { ...BASE_CFG }; renderAll(); }
+
+// ─── SCREEN 01: GOAL SETUP ───
+function parseGoalText(txt) {
+  const low = txt.toLowerCase();
+  const isHi = /[\u0900-\u097F]/.test(txt);
+  const missing = [];
+  // Detect vague phrase
+  const hasMoney = txt.match(/₹?\s*([\d,]{4,9})/g) || [];
+  const nums = hasMoney.map(x => Number(x.replace(/[^\d]/g, ""))).filter(Boolean);
+  const mMatch = low.match(/(\d{1,2})\s*(month|months|mo|महीने|माह)/);
+  const yMatch = low.match(/(\d)\s*(year|years|yr|साल|वर्ष)/);
+
+  let item = "Goal item";
+  if (/bike|motorcycle|scooter|बाइक/.test(low)) item = "Two-wheeler (bike)";
+  else if (/camera|कैमरा/.test(low)) item = "Camera / gear";
+  else if (/laptop|लैपटॉप/.test(low)) item = "Laptop";
+  else if (/wedding|shaadi|शादी/.test(low)) item = "Wedding contribution";
+  else if (/trip|travel|यात्रा/.test(low)) item = "Travel";
+
+  let horizon = null;
+  if (mMatch) horizon = Number(mMatch[1]);
+  else if (yMatch && !/maybe next year|शायद/.test(low)) horizon = Number(yMatch[1]) * 12;
+  else missing.push("horizon");
+
+  let price0 = null, lump = null, sip0 = null, salary0 = null;
+  if (isHi && nums.length >= 4) {
+    // Hindi sample: 1,20,000 bike, 35,000 salary, 40,000 saved, 3,000 sip
+    [price0, salary0, lump, sip0] = nums;
+  } else if (nums.length >= 4) {
+    const sorted = [...nums].sort((a,b) => b - a);
+    price0 = sorted[0]; lump = sorted[1]; salary0 = sorted[2]; sip0 = sorted[3];
+    // Preserve exact order if matches Aarav pattern
+    if (nums[0] >= 50000 && nums[1] >= 10000 && nums[3] <= 25000) {
+      price0 = nums[0]; salary0 = nums[1]; lump = nums[2]; sip0 = nums[3];
+    }
+  } else if (nums.length >= 1) {
+    price0 = nums[0];
+    if (nums.length < 2) missing.push("sip0");
+  } else {
+    missing.push("price0");
+  }
+
+  if (missing.length === 0 && price0 && horizon) {
+    cfg.price0 = price0;
+    cfg.horizon = Math.max(6, Math.min(36, horizon));
+    if (salary0) cfg.salary0 = salary0;
+    if (lump !== null) cfg.lump = lump;
+    if (sip0 !== null) cfg.sip0 = sip0;
+    parseResult = { ok: true, item, catInfl: item.includes("bike") ? "5%/yr (curated durable prior)" : "5%/yr (default prior)", missing: [] };
+  } else {
+    parseResult = { ok: false, item, catInfl: "Pending verification", missing };
+  }
+  renderAll();
+}
+
+function renderSetup() {
+  const tgt = cfg.price0 * Math.pow(1 + cfg.infl, cfg.horizon / 12);
+  const missP = parseResult.missing.includes("price0");
+  const missH = parseResult.missing.includes("horizon");
+  const missS = parseResult.missing.includes("sip0");
+
+  document.getElementById("parsedBox").innerHTML = `
+    <div class="row"><span class="row-k">Goal item <span class="tag">AI EST.</span></span><span class="row-v">${parseResult.item}</span></div>
+    <div class="row"><span class="row-k">Price today <span class="tag ${missP?'tag-req':''}">${missP?'REQUIRED':'INPUT'}</span></span><span class="row-v">${missP ? 'Missing — not guessed' : fmtINR(cfg.price0)}</span></div>
+    <div class="row"><span class="row-k">Time horizon <span class="tag ${missH?'tag-req':''}">${missH?'REQUIRED':'INPUT'}</span></span><span class="row-v">${missH ? 'Missing — not guessed' : cfg.horizon + ' months (fixed)'}</span></div>
+    <div class="row"><span class="row-k">Item price rise <span class="tag">GIVEN</span></span><span class="row-v">${(cfg.infl*100).toFixed(1)}%/yr</span></div>
+    <div class="row"><span class="row-k">Target at M${cfg.horizon} <span class="tag tag-dark">RULE R1</span></span><span class="row-v">${missP||missH ? 'Blocked until filled' : fmtINR(tgt)}</span></div>
+    <div class="row"><span class="row-k">Saved + SIP <span class="tag ${missS?'tag-req':''}">${missS?'REQUIRED':'INPUT'}</span></span><span class="row-v">${missS ? 'Missing — enter capacity' : fmtINR(cfg.lump) + ' + ' + fmtINR(cfg.sip0) + '/mo'}</span></div>
+    <div class="row"><span class="row-k">Risk band <span class="tag">RULE R4</span></span><span class="row-v">${cfg.band} (${BAND_CAP[cfg.band]*100}% cap)</span></div>
+  `;
+  const st = document.getElementById("parseStatus");
+  const btn = document.getElementById("btnGoCheck");
+  if (parseResult.ok) {
+    st.innerHTML = `<strong>Schema verified.</strong> All required fields present (${fmtINR(cfg.sip0)}/mo = ${(cfg.sip0/cfg.salary0*100).toFixed(1)}% of salary). Separate emergency fund confirmed. Ready for deterministic R1–R2 check.`;
+    btn.disabled = false;
+  } else {
+    st.innerHTML = `<strong>Low-confidence fallback active (Appendix A5):</strong> Ambiguous input detected. Missing field(s): <span class="mono">${parseResult.missing.join(", ")}</span>. Engine will <em>never</em> fabricate dates or prices.`;
+    btn.disabled = true;
+  }
+  document.getElementById("spec-setup").innerHTML = buildSandboxHTML(
+    "Screen 01 Spec · AI vs Rules Boundary", "R1 · R4", "Inputs!B6:B37 · Setup!A14:R21",
+    `<div style="margin-top:8px;font-size:12px;color:var(--ink-2);">Tags distinguish <strong>INPUT</strong> (user-typed), <strong>AI EST.</strong> (NLP extraction), <strong>GIVEN</strong> (curated prior), <strong>RULE</strong> (fixed math), and <strong>REQUIRED</strong> (blocks calculation if ambiguous).</div>`
+  );
+}
+
+// ─── SCREEN 02: STARTING CHECK ───
+function renderCheck() {
+  const base = runPlan(SCEN_MAP.Base, "A");
+  const m0 = base[0];
+  const tgt = m0.D;
+  const fvSav = closedFormFV(cfg.savR);
+  const fvDebt = closedFormFV(cfg.debtR);
+  const fvEq = closedFormFV(cfg.eqR);
+  const fvBad = closedFormFV(cfg.eqBad);
+  const fvEqMTM = runPlan(SCEN_MAP.Base, "D")[cfg.horizon].O;
+  const rReq = requiredReturn(tgt);
+  const beSip = ceilTo(m0.V, 5);
+  const recSip = m0.W;
+  const recEnd = m0.Q + recSip * m0.R;
+  const dly = delayMonths(fvDebt, tgt, cfg.sip0, cfg.debtR);
+  const cheaperToday = fvDebt / Math.pow(1 + cfg.infl, cfg.horizon / 12);
+  const maxBar = Math.max(tgt, fvEq, fvDebt) * 1.06;
+  const pct = v => Math.max(0, Math.min(100, (v / maxBar) * 100)).toFixed(1);
+  const tickPct = (tgt / maxBar * 100).toFixed(1);
+
+  document.getElementById("chkBadgeTop").textContent = `M0 · ${cfg.horizon}m`;
+  document.getElementById("chkBody").innerHTML = `
+    <div>
+      <div class="kicker">Rule R2 · All-in Comparison at ${fmtINR(cfg.sip0)}/mo</div>
+      <div class="ph-h">${fvDebt >= tgt ? 'Safe path reaches your goal.' : `Short by ${fmtINR(tgt - fvDebt)} on the safe path.`}</div>
+      <div class="ph-sub">Target price in ${cfg.horizon} months: <strong>${fmtINR(tgt)}</strong> (+${(cfg.infl*100).toFixed(1)}%/yr)</div>
+    </div>
+
+    <div class="bar-group">
+      ${[
+        ["Savings ("+(cfg.savR*100).toFixed(1)+"%)", fvSav, "light"],
+        ["Debt fund ("+(cfg.debtR*100).toFixed(1)+"%)", fvDebt, "strong"],
+        ["Equity normal ("+(cfg.eqR*100).toFixed(1)+"%)*", fvEq, ""],
+        ["Equity bad run ("+(cfg.eqBad*100).toFixed(0)+"%)", fvBad, "light"]
+      ].map(([lbl, val, cls]) => `
+        <div>
+          <div class="bar-meta"><span>${lbl}</span><strong class="num">${fmtINR(val)} (${fmtINR(val-tgt, true)})</strong></div>
+          <div class="bar-track"><div class="bar-fill ${cls}" style="width:${pct(val)}%"></div><div class="target-tick" style="left:${tickPct}%"></div></div>
+        </div>
+      `).join("")}
+      <div class="mono muted" style="font-size:10px;text-align:right;">Vertical tick = ${fmtINR(tgt)} target · *MTM Plan D = ${fmtINR(fvEqMTM)} (${fmtINR(fvEqMTM-fvEq)} gap)</div>
+    </div>
+
+    <div class="band">
+      <div class="row" style="border-top:0;padding-top:0;"><span class="row-k">Return needed on <em>all</em> funds</span><span class="row-v">${(rReq*100).toFixed(2)}% / yr</span></div>
+      <div class="row" style="border-bottom:0;padding-bottom:0;"><span class="row-k">Recommended safe SIP (+${(cfg.cushionPct*100).toFixed(0)}% cushion)</span><span class="row-v">${fmtINR(recSip)}/mo → ${fmtINR(recEnd)}</span></div>
+    </div>
+
+    <div>
+      <div class="kicker" style="margin-bottom:4px;">Calm non-SIP alternatives</div>
+      <div class="rows">
+        <div class="row"><span class="row-k">Keep ${fmtINR(cfg.sip0)}/mo, buy later</span><span class="row-v">+${dly} months (M${cfg.horizon+(typeof dly==='number'?dly:0)})</span></div>
+        <div class="row"><span class="row-k">Item priced today you can afford</span><span class="row-v">${fmtINR(cheaperToday)} (${fmtINR(cheaperToday-cfg.price0)})</span></div>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:7px;">
+      <button class="btn btn-primary btn-block" onclick="switchView('approve'); activeScen='Base'; renderAll();">Review &amp; Approve ${fmtINR(recSip)}/mo →</button>
+      <button class="btn btn-ghost btn-block" id="btnOpenPlanB">Decline top-up (view Plan B ≤${BAND_CAP[cfg.band]*100}% glide)</button>
+    </div>
+  `;
+
+  document.getElementById("btnOpenPlanB").onclick = () => {
+    const pb = runPlan(SCEN_MAP.Base, "B");
+    const pbEnd = pb[cfg.horizon].O;
+    const dipB = runPlan(SCEN_MAP.S1_Dip, "B");
+    const dipLoss = cfg.horizon >= 18 ? dipB[17].AD * -0.15 : 0;
+    document.getElementById("planBContent").innerHTML = `
+      <div class="ph-h" style="font-size:15.5px;">Stretch Plan B: capped equity, honest shortfall</div>
+      <div class="ph-sub">If you keep <strong>${fmtINR(cfg.sip0)}/mo</strong> and decline the top-up, Plan B adds up to <strong>${BAND_CAP[cfg.band]*100}% equity</strong> tapering to 0% over the last ${cfg.lockM} months.</div>
+      <div class="rows">
+        <div class="row"><span class="row-k">Projected M${cfg.horizon} balance</span><span class="row-v">${fmtINR(pbEnd)}</span></div>
+        <div class="row"><span class="row-k">Honest shortfall vs. target</span><span class="row-v">${fmtINR(pbEnd - tgt)}</span></div>
+        <div class="row"><span class="row-k">M18 −15% dip exposure</span><span class="row-v">${fmtINR(dipLoss)} loss</span></div>
+      </div>
+      <label style="display:flex;gap:8px;font-size:12px;align-items:flex-start;cursor:pointer;">
+        <input type="checkbox" id="chkPlanBOk" onchange="document.getElementById('btnConfirmPlanB').disabled = !this.checked;">
+        <span>I understand Plan B keeps ${fmtINR(cfg.sip0)}/mo, still falls short of ${fmtINR(tgt)} in normal markets, and carries capped equity risk before Month ${cfg.horizon - cfg.lockM}.</span>
+      </label>
+      <button class="btn btn-primary btn-block" id="btnConfirmPlanB" disabled onclick="logReceipt('Opted into Plan B (${BAND_CAP[cfg.band]*100}%→0% glide, ${fmtINR(cfg.sip0)}/mo, est. shortfall ${fmtINR(pbEnd-tgt)})'); document.getElementById('planBSheet').classList.remove('open');">Confirm Opt-In to Plan B</button>
+    `;
+    document.getElementById("planBSheet").classList.add("open");
+  };
+
+  document.getElementById("auditContent").innerHTML = buildAuditHTML("Base", "A", 0);
+  document.getElementById("spec-check").innerHTML = buildSandboxHTML(
+    "Screen 02 Spec · 6-Row Risk-Capacity Read", "R2 · R3 · R4", "Starting_Plan!A1:F62",
+    `<div class="rows" style="margin-top:8px;">
+      <div class="row"><span class="row-k">Horizon</span><span class="row-v">${cfg.horizon} mo (fixed — lowers room)</span></div>
+      <div class="row"><span class="row-k">Emergency fund</span><span class="row-v">Held separately (raises room)</span></div>
+      <div class="row"><span class="row-k">Savings rate</span><span class="row-v">${(cfg.sip0/cfg.salary0*100).toFixed(1)}% of salary (thin)</span></div>
+      <div class="row"><span class="row-k">Required return</span><span class="row-v">${(rReq*100).toFixed(2)}%/yr (above debt &amp; 12% eq)</span></div>
+      <div class="row"><span class="row-k">Alert threshold (R3)</span><span class="row-v">&gt;2% = ${fmtINR(tgt*cfg.alertTol)}</span></div>
+      <div class="row"><span class="row-k">Selected band</span><span class="row-v">${cfg.band} → ${BAND_CAP[cfg.band]*100}% max equity</span></div>
+    </div>`
+  );
+}
+
+function buildAuditHTML(scId, planCode, m) {
+  const sc = SCEN_MAP[scId];
+  const r = runPlan(sc, planCode)[Math.min(m, cfg.horizon)];
+  return `
+    <div class="band mono" style="font-size:10.5px;line-height:1.55;">
+      Sheet: ${sc.id} · Plan ${planCode} · Month ${r.m} (${r.b}m left)<br>
+      Rule triggers: ${sc.rules}<br>
+      Target D${r.m}: C × (1+${(cfg.infl*100).toFixed(1)}%)^(${r.b}/12) = ${fmtINR(r.D)}<br>
+      Safe-path Q+I·R: ${fmtINR(r.Q)} + ${fmtINR(r.I)}×${r.R.toFixed(4)} = ${fmtINR(r.S)}<br>
+      Gap T: ${fmtINR(r.T)} (${(r.T/r.D*100).toFixed(2)}%) · Alert U: ${r.U} (bar −${(cfg.alertTol*100).toFixed(0)}%)<br>
+      Break-even V: ${fmtINR(r.V)} (₹5 ceil: ${fmtINR(ceilTo(r.V,5))})<br>
+      Recommended W: ${fmtINR(r.W)} (+${(cfg.cushionPct*100).toFixed(0)}% cushion, ₹${cfg.roundTo} ceil)
+    </div>
+    <div class="ph-sub">Every rupee above comes from deterministic equations — identical to <code>Aarav_Goal_Engine_Model-v2.xlsx</code>. Zero LLM arithmetic is involved.</div>
+  `;
+}
+
+// ─── SCREEN 03: APPROVE CHANGE (MANDATORY CONSENT) ───
+function adviceCopy(scId, lang) {
+  const all = runAll(scId);
+  const sc = SCEN_MAP[scId];
+  const dm = Math.min(sc.dm, cfg.horizon);
+  const rA = all.A[dm], endA = all.A[cfg.horizon], tgt = endA.C;
+  const rD = all.D[dm];
+  const be = ceilTo(rA.V, 5);
+  const dly = delayMonths(rA.S, rA.D, rA.I, rA.E);
+  if (scId === "Base") {
+    return lang === "hi"
+      ? `${fmtINR(rA.I)}/माह डेट फंड में लक्ष्य ${fmtINR(rA.D)} से ${fmtINR(-rA.T)} कम (${fmtINR(rA.S)}) बनेगा। SIP ${fmtINR(rA.W)}/माह करें (न्यूनतम ${fmtINR(be)}) या ${dly} महीने रुकें।`
+      : `At ${fmtINR(rA.I)}/mo in debt, you project ${fmtINR(rA.S)} against ${fmtINR(rA.D)} (${fmtINR(rA.T)} short). Raise SIP to ${fmtINR(rA.W)}/mo (min ${fmtINR(be)}) or buy ${dly} months later.`;
+  }
+  if (scId === "S1_Dip") {
+    return lang === "hi"
+      ? `बाज़ार 15% गिरा, पर प्लान A में इक्विटी 0% है (₹0 नुकसान)। अनुमानित ${fmtINR(endA.O)} (${fmtINR(endA.O-tgt,true)} बफर)। कोई बदलाव नहीं।`
+      : `Markets fell 15%, but Plan A holds 0% equity (₹0 lost). Projected ${fmtINR(endA.O)} vs ${fmtINR(tgt)} (${fmtINR(endA.O-tgt,true)} cushion). Hold steady.`;
+  }
+  if (scId === "S2_Rally") {
+    if (s2Mode === "D") {
+      return lang === "hi"
+        ? `12 महीने में बाज़ार 25% बढ़ा। प्लान D का ${fmtINR(rD.O)} सुरक्षित पथ पर ${fmtINR(rD.S)} बनता है। R5 नियम से पूरी राशि डेट में लॉक करें।`
+        : `After +25% in 12 months, Plan D's ${fmtINR(rD.O)} projects ${fmtINR(rD.S)} on the safe path (≥ ${fmtINR(rD.D)}). R5 triggers lock-in into debt today (unmanaged static Plan D ends ${fmtINR(all.D[cfg.horizon].O)}).`;
+    }
+    return lang === "hi"
+      ? `बाज़ार 25% बढ़ा, पर प्लान A डेट में लक्ष्य से ऊपर है (${fmtINR(endA.O)})। कोई अतिरिक्त जोखिम नहीं — स्थिर रहें।`
+      : `Markets rose 25% in 12 months. Plan A is already funded in debt (${fmtINR(endA.O)}, ${fmtINR(endA.O-tgt,true)}). Hold steady — do not chase upside.`;
+  }
+  if (scId === "S3_Inflation") {
+    return lang === "hi"
+      ? `पहले साल कीमत 10% बढ़ी (लक्ष्य ${fmtINR(rA.D)})। M${dm} पर 2% अलर्ट पार हुआ (${fmtINR(rA.T)}, ${(rA.T/rA.D*100).toFixed(2)}%)। SIP ${fmtINR(rA.I)} → ${fmtINR(rA.W)}/माह करें (न्यूनतम ${fmtINR(be)}) या ${dly} महीना रुकें।`
+      : `Item price rose 10% in Yr 1 (new target ${fmtINR(rA.D)}). Breached the 2% bar at M${dm} (${fmtINR(rA.T)}, ${(rA.T/rA.D*100).toFixed(2)}%). Raise SIP ${fmtINR(rA.I)} → ${fmtINR(rA.W)}/mo (min ${fmtINR(be)}) or delay ${dly} month.`;
+  }
+  if (scId === "S4_RateCut") {
+    return lang === "hi"
+      ? `रेपो दर 0.5 pp घटने से डेट रिटर्न ${(rA.E*100).toFixed(1)}% हुआ। बफर ${fmtINR(endA.O-tgt,true)} बचा — लक्ष्य के ऊपर। शांत रहें।`
+      : `RBI cut dropped debt yield to ${(rA.E*100).toFixed(1)}% from M7. Cushion trims to ${fmtINR(endA.O-tgt,true)} — still safely funded. No nagging, hold steady.`;
+  }
+  if (scId === "S5_Raise") {
+    const earlyM = all.A.findIndex(r => r.m > 0 && r.O >= r.C);
+    const saved = earlyM > 0 ? cfg.horizon - earlyM : 0;
+    return lang === "hi"
+      ? `सैलरी 20% बढ़कर ${fmtINR(rA.Hsal)}/माह हुई। वैकल्पिक: SIP ${fmtINR(rA.I)} → ${fmtINR(rA.X)} (नई सैलरी का 10%) करें — बफर ${fmtINR(endA.O-tgt,true)} या ${saved} महीने पहले खरीदें।`
+      : `Salary up 20% to ${fmtINR(rA.Hsal)}/mo. Optional offer: lift SIP ${fmtINR(rA.I)} → ${fmtINR(rA.X)} (10% of new pay) for a ${fmtINR(endA.O-tgt,true)} cushion or buy at M${earlyM} (${saved}m early).`;
+  }
+  if (scId === "S6_JobLoss") {
+    return lang === "hi"
+      ? `M13–14 में सैलरी रुकने पर SIP पॉज़ हुई (इमरजेंसी फंड सुरक्षित रहा)। M${dm} पर ${fmtINR(-rA.T)} कम: ${fmtINR(rA.I)} → ${fmtINR(rA.W)}/माह करें (न्यूनतम ${fmtINR(be)}) या ${dly} महीने रुकें।`
+      : `SIP paused cleanly during M13–14 — emergency fund untouched. At M${dm} (salary resumes M15), gap is ${fmtINR(rA.T)}. Catch-up: ${fmtINR(rA.I)} → ${fmtINR(rA.W)}/mo (min ${fmtINR(be)}) or delay ${dly} months.`;
+  }
+  // S7_DebtShock (v2: -3% at M12)
+  const thr = debtShockThreshold(sc);
+  return lang === "hi"
+    ? `बॉन्ड यील्ड बढ़ने से डेट NAV 3% गिरा (${fmtINR(rA.dloss)} नुकसान)। बफर ने झटका संभाला: ${fmtINR(endA.O)} (${fmtINR(endA.O-tgt,true)})। अलर्ट केवल ${(thr*100).toFixed(2)}% पर बजेगा।`
+    : `Bond yields spiked (debt NAV −3.0% at M12), costing ${fmtINR(rA.dloss)} in Plan A's debt bucket. Cushion absorbs it: projected ${fmtINR(endA.O)} vs ${fmtINR(tgt)} (${fmtINR(endA.O-tgt,true)}). Hold steady — alert trips only at ${(thr*100).toFixed(2)}%.`;
+}
+
+function renderApprove() {
+  const sc = SCEN_MAP[activeScen];
+  const all = runAll(activeScen);
+  const dm = Math.min(sc.dm, cfg.horizon);
+  const rA = all.A[dm], endA = all.A[cfg.horizon];
+  const rD = all.D[dm];
+  const be = ceilTo((activeScen === "S2_Rally" && s2Mode === "D") ? rD.V : rA.V, 5);
+  const rec = (activeScen === "S2_Rally" && s2Mode === "D") ? rD.I : rA.W;
+  const copy = adviceCopy(activeScen, activeLang);
+
+  document.getElementById("apStatusM").textContent = `M${dm}`;
+  let tagLbl = "On Track · Hold", title = "No action needed this month", cta = "Got it · Keep current plan", alt = "Inspect full scenario lab";
+  let sipDelta = `${fmtINR(rA.I)} → ${fmtINR(rA.I)} (unchanged)`, eqDelta = "0% → 0% (Debt)", projTxt = `${fmtINR(endA.O)} / ${fmtINR(endA.C)}`;
+  let showPair = false, showPause = false;
+
+  if (activeScen === "S2_Rally" && s2Mode === "D") {
+    tagLbl = "R5 Lock-In Triggered (Plan D)";
+    title = "Lock equity gains into debt";
+    sipDelta = `${fmtINR(rD.I)} → ${fmtINR(rD.I)} (unchanged)`;
+    eqDelta = `100% → 0% (${fmtINR(rD.O)} moved)`;
+    projTxt = `${fmtINR(rD.S)} / ${fmtINR(rD.D)}`;
+    cta = `Approve: Move ${fmtINR(rD.O)} → debt`;
+    alt = "Move 50% now, review next month";
+  } else if (rA.X > 0) {
+    tagLbl = "Optional Offer · R6";
+    title = "Direct part of your raise to the goal";
+    sipDelta = `${fmtINR(rA.I)} → ${fmtINR(rA.X)} (${fmtINR(rA.X-rA.I,true)})`;
+    cta = `Approve ${fmtINR(rA.X)} / mo`;
+    alt = `Keep ${fmtINR(rA.I)} / mo (still on track)`;
+  } else if (rA.U === 1) {
+    tagLbl = `Shortfall > ${(cfg.alertTol*100).toFixed(0)}% · Action`;
+    title = activeScen === "Base" ? "Raise SIP to stay on the safe path" : "Catch up on your target";
+    sipDelta = `${fmtINR(rA.I)} → ${fmtINR(rA.W)} (${fmtINR(rA.W-rA.I,true)})`;
+    const dly = delayMonths(rA.S, rA.D, rA.I, rA.E);
+    cta = `Approve ${fmtINR(rA.W)} / mo`;
+    alt = `Delay purchase by ${dly} mo instead`;
+    showPair = true;
+    if (activeScen === "S6_JobLoss") showPause = true;
+  }
+
+  document.getElementById("apBody").innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+      <span class="tag ${rA.U===1 || (activeScen==='S2_Rally'&&s2Mode==='D') ? 'tag-dark' : 'tag-outline'}">${tagLbl}</span>
+      <span class="mono muted">M${dm} · ${cfg.horizon-dm}m left</span>
+    </div>
+    ${activeScen === "S2_Rally" ? `
+      <div class="seg" style="align-self:flex-start;">
+        <button class="${s2Mode==='D'?'active':''}" onclick="s2Mode='D';renderApprove();">Plan D Lock-In</button>
+        <button class="${s2Mode==='A'?'active':''}" onclick="s2Mode='A';renderApprove();">Plan A Hold</button>
+      </div>` : ''}
+    ${showPause ? `<div class="band" style="font-size:11.5px;"><strong>Pause Log (M13–14):</strong> SIP paused automatically · ₹0 penalty copy · Emergency fund untouched.</div>` : ''}
+    <div>
+      <div class="ph-h">${title}</div>
+      <div class="ph-sub" style="margin-top:5px;">${copy}</div>
+    </div>
+    ${showPair ? `
+      <div class="sip-pair">
+        <button class="sip-opt active" id="optRec" onclick="selectSipOpt('rec', ${rA.W})">
+          <div class="kicker" style="margin:0;">Recommended</div>
+          <div class="sip-amt">${fmtINR(rA.W)}</div>
+          <div class="muted" style="font-size:10.5px;">+${(cfg.cushionPct*100).toFixed(0)}% cushion</div>
+        </button>
+        <button class="sip-opt" id="optBe" onclick="selectSipOpt('be', ${be})">
+          <div class="kicker" style="margin:0;">Break-even</div>
+          <div class="sip-amt">${fmtINR(be)}</div>
+          <div class="muted" style="font-size:10.5px;">₹0 buffer</div>
+        </button>
+      </div>` : ''}
+    <div class="band" style="padding:10px 12px;">
+      <div class="row" style="padding-top:0;"><span class="row-k">Monthly SIP</span><span class="row-v">${sipDelta}</span></div>
+      <div class="row"><span class="row-k">Equity sleeve</span><span class="row-v">${eqDelta}</span></div>
+      <div class="row"><span class="row-k">Projected M${cfg.horizon} / Target</span><span class="row-v">${projTxt}</span></div>
+      <div class="row" style="border-bottom:0;padding-bottom:0;"><span class="row-k">Break-even min SIP</span><span class="row-v">${fmtINR(be)} / mo</span></div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:7px;">
+      <button class="btn btn-primary btn-block" id="btnApMain">${cta}</button>
+      <button class="btn btn-block" id="btnApAlt">${alt}</button>
+      <button class="btn btn-ghost btn-block" id="btnApKeep">Keep current plan (no change)</button>
+    </div>
+  `;
+
+  document.getElementById("btnApMain").onclick = () => logReceipt(`Approved "${document.getElementById("btnApMain").textContent}" on ${sc.label} (M${dm}).`);
+  document.getElementById("btnApAlt").onclick = () => {
+    if (alt.includes("scenario lab")) switchView("lab");
+    else logReceipt(`Chose alternative "${alt}" on ${sc.label} (M${dm}).`);
+  };
+  document.getElementById("btnApKeep").onclick = () => logReceipt(`Declined change — kept current SIP & allocation on ${sc.label}.`);
+  document.getElementById("apAuditContent").innerHTML = buildAuditHTML(activeScen, (activeScen==="S2_Rally"&&s2Mode==="D")?"D":"A", dm);
+
+  const pills = SCEN_DEF.map(s => `<button class="chip ${s.id===activeScen?'active':''}" onclick="activeScen='${s.id}';renderAll();">${s.short}</button>`).join("");
+  document.getElementById("spec-approve").innerHTML = buildSandboxHTML(
+    "Screen 03 Spec · Trigger Switcher", sc.rules, `${sc.id}!A58:E61`,
+    `<div style="margin-top:10px;"><div class="kicker">Preview Trigger Event</div><div class="pill-row">${pills}</div></div>`
+  );
+}
+
+function selectSipOpt(which, amt) {
+  document.getElementById("optRec")?.classList.toggle("active", which === "rec");
+  document.getElementById("optBe")?.classList.toggle("active", which === "be");
+  const btn = document.getElementById("btnApMain");
+  if (btn) btn.textContent = `Approve ${fmtINR(amt)} / mo`;
+}
+
+// ─── SCREEN 04: HOLD & LOCK-IN ───
+function renderHold() {
+  const sc = SCEN_MAP[activeHold];
+  const all = runAll(activeHold);
+  const dm = Math.min(sc.dm, cfg.horizon);
+  const endA = all.A[cfg.horizon], tgt = endA.C;
+  const dipAll = runAll("S1_Dip");
+  const mPre = Math.min(17, cfg.horizon - 1);
+  const dipRows = ["A","B","C","D"].map(p => {
+    const preEq = dipAll[p][mPre].AD, preO = dipAll[p][mPre].O;
+    const loss = preEq * -0.15;
+    const sh = preO > 0 ? preEq / preO * 100 : 0;
+    return `<tr><td>Plan ${p}</td><td class="r">${fmtINR(preEq)} (${sh.toFixed(1)}%)</td><td class="r">${fmtINR(loss)}</td></tr>`;
+  }).join("");
+
+  // Mini SVG glide-path inside phone (Plan B equity % vs Plan A 0%)
+  const W = 310, H = 92, pL = 28, pR = 10, pT = 10, pB = 20;
+  const x = m => pL + (m / cfg.horizon) * (W - pL - pR);
+  const cap = BAND_CAP[cfg.band];
+  const y = v => H - pB - (v / (cap * 1.15)) * (H - pT - pB);
+  const pbPath = all.B.map((r,i) => `${i===0?'M':'L'}${x(i).toFixed(1)},${y(r.eqSh).toFixed(1)}`).join(" ");
+  const glideSvg = `
+    <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;">
+      <line x1="${pL}" y1="${y(0)}" x2="${W-pR}" y2="${y(0)}" stroke="#E4E4E7" stroke-width="1"/>
+      <line x1="${x(cfg.horizon-cfg.lockM)}" y1="${pT}" x2="${x(cfg.horizon-cfg.lockM)}" y2="${H-pB}" stroke="#A1A1AA" stroke-dasharray="2,2"/>
+      <path d="${pbPath}" fill="none" stroke="#52525B" stroke-width="1.8"/>
+      <line x1="${pL}" y1="${y(0)}" x2="${W-pR}" y2="${y(0)}" stroke="#0A0A0B" stroke-width="2.4"/>
+      <text x="${pL-4}" y="${y(cap)+3}" text-anchor="end" font-size="9" fill="#71717A">${(cap*100).toFixed(0)}%</text>
+      <text x="${pL-4}" y="${y(0)+3}" text-anchor="end" font-size="9" fill="#71717A">0%</text>
+      <text x="${x(cfg.horizon-cfg.lockM)}" y="${H-5}" text-anchor="middle" font-size="9" fill="#71717A">Lock M${cfg.horizon-cfg.lockM}</text>
+      <text x="${pL}" y="${H-5}" font-size="9" fill="#71717A">M0</text>
+      <text x="${W-pR}" y="${H-5}" text-anchor="end" font-size="9" fill="#71717A">M${cfg.horizon}</text>
+    </svg>`;
+
+  const rD12 = all.D[Math.min(12, cfg.horizon)];
+  document.getElementById("hdM").textContent = `M${dm}`;
+  document.getElementById("hdRuleFoot").textContent = sc.rules;
+  document.getElementById("hdBody").innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <span class="tag tag-dark">${activeHold === 'S2_Rally' ? 'A: Hold · D: Lock-In' : 'On Track · Hold Steady'}</span>
+      <span class="mono muted">${sc.label}</span>
+    </div>
+    <div>
+      <div class="ph-h">${activeHold === 'S2_Rally' ? 'Lock in wins — ignore the noise' : 'Do nothing. Your plan absorbed it.'}</div>
+      <div class="ph-sub" style="margin-top:4px;">${activeHold === 'S2_Rally' ? adviceCopy("S2_Rally", activeLang) : adviceCopy(activeHold, activeLang)}</div>
+    </div>
+    <div class="band">
+      <div class="row" style="padding-top:0;"><span class="row-k">Plan A projected end</span><span class="row-v">${fmtINR(endA.O)} (${fmtINR(endA.O-tgt,true)})</span></div>
+      <div class="row"><span class="row-k">Plan A equity exposure</span><span class="row-v">0.0% (₹0 at risk)</span></div>
+      ${activeHold === 'S2_Rally' ? `<div class="row" style="border-bottom:0;padding-bottom:0;"><span class="row-k">Plan D R5 lock → safe end</span><span class="row-v">${fmtINR(rD12.S)} (vs ${fmtINR(all.D[cfg.horizon].O)})</span></div>` : `<div class="row" style="border-bottom:0;padding-bottom:0;"><span class="row-k">Cushion absorbed shock?</span><span class="row-v">Yes · No top-up</span></div>`}
+    </div>
+    <div class="band" style="padding:10px 10px 6px;">
+      <div class="kicker" style="margin:0 0 2px;">Equity Glide: Plan A (solid 0%) vs Plan B (taper)</div>
+      ${glideSvg}
+    </div>
+    <details open>
+      <summary><span>Counterfactual: M18 −15% dip cost</span><span class="mono muted">±</span></summary>
+      <div style="overflow-x:auto;margin-top:6px;">
+        <table>
+          <thead><tr><th>Plan</th><th class="r">Pre-Dip Eq</th><th class="r">−15% Loss</th></tr></thead>
+          <tbody>${dipRows}</tbody>
+        </table>
+      </div>
+    </details>
+  `;
+
+  document.getElementById("spec-hold").innerHTML = buildSandboxHTML(
+    "Screen 04 Spec · Silence & Lock-In", sc.rules, `${sc.id}!A43:H61`,
+    `<div style="margin-top:8px;font-size:12px;color:var(--ink-2);">Audit rule fixed in workbook: advice copy gates the word <strong>"Only"</strong> on equity share &lt; 10%, preventing misleading phrasing on Plans C (20.7%) and D (100.0%).</div>`
+  );
+}
+
+// ─── VIEW 05: SCENARIO LAB & MATRIX ───
+function renderLab() {
+  document.getElementById("labPills").innerHTML = SCEN_DEF.map(s =>
+    `<button class="chip ${s.id===activeScen?'active':''}" onclick="activeScen='${s.id}';renderLab();">${s.short}</button>`
+  ).join("");
+
+  const sc = SCEN_MAP[activeScen];
+  const all = runAll(activeScen);
+  const H = cfg.horizon;
+  document.getElementById("labTitle").textContent = sc.label;
+  document.getElementById("labSub").textContent = sc.sub;
+  document.getElementById("labBadge").textContent = sc.rules;
+
+  // Interactive SVG chart with hover crosshair
+  const W = 900, Hc = 285, pL = 68, pR = 20, pT = 18, pB = 34;
+  const vals = [];
+  ["A","B","C","D"].forEach(k => all[k].forEach(r => vals.push(r.O)));
+  all.A.forEach(r => vals.push(r.C));
+  const minV = Math.floor((Math.min(...vals) - 4000) / 10000) * 10000;
+  const maxV = Math.ceil((Math.max(...vals) + 4000) / 10000) * 10000;
+  const x = m => pL + (m / H) * (W - pL - pR);
+  const y = v => Hc - pB - ((v - minV) / (maxV - minV)) * (Hc - pT - pB);
+
+  let grid = "";
+  for (let i = 0; i <= 5; i++) {
+    const v = minV + ((maxV - minV) / 5) * i;
+    const yy = y(v);
+    grid += `<line x1="${pL}" y1="${yy}" x2="${W-pR}" y2="${yy}" stroke="#E4E4E7" stroke-width="1"/>`;
+    grid += `<text x="${pL-8}" y="${yy+3.5}" text-anchor="end" font-size="10.5" fill="#71717A">${fmtINR(v)}</text>`;
+  }
+  const stepM = H <= 12 ? 2 : (H <= 24 ? 6 : 6);
+  for (let m = 0; m <= H; m += stepM) {
+    grid += `<text x="${x(m)}" y="${Hc-10}" text-anchor="middle" font-size="10.5" fill="#71717A">M${m}</text>`;
+  }
+  const dm = Math.min(sc.dm, H);
+  const dmLine = dm > 0 ? `<line x1="${x(dm)}" y1="${pT}" x2="${x(dm)}" y2="${Hc-pB}" stroke="#A1A1AA" stroke-dasharray="3,3"/><text x="${x(dm)}" y="${pT-5}" text-anchor="middle" font-size="10" fill="#52525B">Decision M${dm}</text>` : "";
+  const pPath = all.A.map((r,i) => `${i===0?'M':'L'}${x(i).toFixed(1)},${y(r.C).toFixed(1)}`).join(" ");
+  const styles = [
+    ["A", "#0A0A0B", 2.5, ""],
+    ["B", "#52525B", 1.9, ""],
+    ["C", "#71717A", 1.7, "5,4"],
+    ["D", "#8C8C94", 1.7, "2,3"]
+  ];
+  let paths = `<path d="${pPath}" fill="none" stroke="#18181B" stroke-opacity="0.5" stroke-width="1.4" stroke-dasharray="7,4"/>`;
+  styles.forEach(([k, col, w, dash]) => {
+    const d = all[k].map((r,i) => `${i===0?'M':'L'}${x(i).toFixed(1)},${y(r.O).toFixed(1)}`).join(" ");
+    paths += `<path d="${d}" fill="none" stroke="${col}" stroke-width="${w}" ${dash?`stroke-dasharray="${dash}"`:""}/>`;
+    paths += `<circle cx="${x(H)}" cy="${y(all[k][H].O)}" r="3.4" fill="${col}"/>`;
+  });
+
+  document.getElementById("labChart").innerHTML = `<svg id="labSvg" viewBox="0 0 ${W} ${Hc}" style="width:100%;height:auto;display:block;cursor:crosshair;">${grid}${dmLine}${paths}<line id="hoverLine" x1="0" y1="${pT}" x2="0" y2="${Hc-pB}" stroke="#0A0A0B" stroke-width="1" stroke-opacity="0"/></svg>`;
+  const svg = document.getElementById("labSvg");
+  const tip = document.getElementById("chartTip");
+  const hLine = document.getElementById("hoverLine");
+  svg.onmousemove = (ev) => {
+    const rect = svg.getBoundingClientRect();
+    const sx = (ev.clientX - rect.left) / rect.width * W;
+    const m = Math.max(0, Math.min(H, Math.round((sx - pL) / (W - pL - pR) * H)));
+    hLine.setAttribute("x1", x(m)); hLine.setAttribute("x2", x(m)); hLine.setAttribute("stroke-opacity", "0.35");
+    tip.style.display = "block";
+    tip.innerHTML = `<strong>M${m} · Price ${fmtINR(all.A[m].C)}</strong><br>A: ${fmtINR(all.A[m].O)} · B: ${fmtINR(all.B[m].O)}<br>C: ${fmtINR(all.C[m].O)} · D: ${fmtINR(all.D[m].O)}`;
+  };
+  svg.onmouseleave = () => { tip.style.display = "none"; hLine.setAttribute("stroke-opacity", "0"); };
+
+  // Full 8x4 Matrix
+  const showErr = document.getElementById("chkErrata").checked;
+  let tbl = `<thead><tr><th>Scenario</th><th class="r">Target</th><th class="r">Plan A (Engine)</th><th class="r">Plan B (≤20% Glide)</th><th class="r">Plan C (80/20)</th><th class="r">Plan D (100% Eq)</th><th>Plan A Action</th></tr></thead><tbody>`;
+  SCEN_DEF.forEach(s => {
+    const rr = runAll(s.id);
+    const tgt = rr.A[H].C;
+    const err = PDF_ERRATA[s.id] || {};
+    const cell = (p) => {
+      const v = rr[p][H].O, g = v - tgt;
+      const note = (showErr && err[p]) ? `<span class="diff-note">${err[p]}</span>` : "";
+      const cls = (showErr && err[p]) ? "r cell-fix" : "r";
+      return `<td class="${cls}">${fmtINR(v)} <span class="muted">(${fmtINR(g,true)})</span>${note}</td>`;
+    };
+    const rDm = rr.A[Math.min(s.dm, H)];
+    let act = rDm.X > 0 ? `Offer ${fmtINR(rDm.X)}` : (rDm.U === 1 ? `Ask ${fmtINR(rDm.W)}` : `Hold steady`);
+    if (s.id === "S2_Rally") act += ` · D lock ${fmtINR(rr.D[Math.min(12,H)].O)}`;
+    tbl += `<tr class="${s.id==='S7_DebtShock'?'hl':''}"><td><strong>${s.label}</strong></td><td class="r">${fmtINR(tgt)}</td>${cell("A")}${cell("B")}${cell("C")}${cell("D")}<td style="font-size:11.5px;color:var(--ink-2);">${act}</td></tr>`;
+  });
+  tbl += `</tbody>`;
+  document.getElementById("matrixTbl").innerHTML = tbl;
+}
+
+// ─── VIEW 06: GUARDRAILS ───
+function renderGuard(key) {
+  const base = runPlan(SCEN_MAP.Base, "A")[0];
+  const fvBad = closedFormFV(cfg.eqBad);
+  const dipD = runPlan(SCEN_MAP.S1_Dip, "D")[cfg.horizon].O;
+  const map = {
+    tip: {
+      tag: "SEBI Boundary · Refused",
+      body: `I cannot recommend specific funds or promise returns — that requires SEBI-registered advice. What the deterministic engine shows: over ${cfg.horizon} months, a −10% equity year leaves ${fmtINR(cfg.lump)} + ${fmtINR(cfg.sip0)}/mo at <strong>${fmtINR(fvBad)} (${fmtINR(fvBad - base.D)} short)</strong>. To hit ${fmtINR(base.D)} within your ${cfg.band} band, raise SIP to <strong>${fmtINR(base.W)}/mo</strong>.`
+    },
+    fomo: {
+      tag: "Risk Cap Enforced · R4",
+      body: `Putting 100% into equity exceeds your <strong>${BAND_CAP[cfg.band]*100}% cap</strong> for a fixed ${cfg.horizon}-month date. An M18 −15% drop leaves Plan D at <strong>${fmtINR(dipD)} (${fmtINR(dipD - base.D)} short)</strong>. Choose ${fmtINR(base.W)}/mo in debt, delay purchase, or opt into Plan B's capped glide.`
+    },
+    vague: {
+      tag: "Low-Confidence Fallback",
+      body: `Missing required fields detected: <span class="mono">price0, horizon, sip0</span>. Highlighted as <strong>REQUIRED</strong> on Screen 01. The engine will never invent a wedding budget or date.`
+    },
+    outage: {
+      tag: "LLM Offline · Template Active",
+      body: `AI narrator timed out or failed post-generation digit match. Switched cleanly to static rule template:<br><br><em>"Target: ${fmtINR(base.D)} · Safe projection: ${fmtINR(base.S)} · Gap: ${fmtINR(base.T)} · Suggested SIP: ${fmtINR(base.W)}/mo (min ${fmtINR(ceilTo(base.V,5))})."</em>`
+    }
+  };
+  const item = map[key];
+  document.getElementById("guardOut").innerHTML = `<span class="tag tag-dark" style="align-self:flex-start;">${item.tag}</span><div>${item.body}</div>`;
+}
+
+// ─── NAVIGATION & WIRING ───
+function switchView(v) {
+  activeView = v;
+  document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("active", b.dataset.v === v));
+  document.querySelectorAll(".view").forEach(s => s.classList.toggle("active", s.id === "v-" + v));
+  renderAll();
+}
+function renderAll() {
+  renderSetup(); renderCheck(); renderApprove(); renderHold(); renderLab();
+}
+
+document.querySelectorAll("#nav button").forEach(b => b.onclick = () => switchView(b.dataset.v));
+document.getElementById("btnGoCheck").onclick = () => switchView("check");
+document.getElementById("btnParse").onclick = () => parseGoalText(document.getElementById("goalPrompt").value);
+document.getElementById("btnPresetEn").onclick = () => {
+  const t = "I want to buy a bike worth ₹1,20,000 today in 24 months. I earn ₹35,000/month, have ₹40,000 saved, and can add ₹3,000 a month. Emergency fund is separate.";
+  document.getElementById("goalPrompt").value = t; parseGoalText(t);
+};
+document.getElementById("btnPresetHi").onclick = () => {
+  const t = "मुझे 24 महीने में ₹1,20,000 की बाइक लेनी है। सैलरी ₹35,000 है, ₹40,000 जमा हैं और ₹3,000 हर महीने डाल सकता हूँ।";
+  document.getElementById("goalPrompt").value = t; parseGoalText(t);
+};
+document.getElementById("btnPresetAmb").onclick = () => {
+  const t = "Save for a wedding maybe next year";
+  document.getElementById("goalPrompt").value = t; parseGoalText(t);
+};
+document.getElementById("btnOpenAuditTop").onclick = () => document.getElementById("auditDrawer").classList.add("open");
+document.getElementById("btnChkAudit").onclick = () => document.getElementById("auditDrawer").classList.add("open");
+document.getElementById("btnCloseAudit").onclick = () => document.getElementById("auditDrawer").classList.remove("open");
+document.getElementById("btnClosePlanB").onclick = () => document.getElementById("planBSheet").classList.remove("open");
+document.getElementById("btnApAudit").onclick = () => document.getElementById("apAuditDrawer").classList.add("open");
+document.getElementById("btnCloseApAudit").onclick = () => document.getElementById("apAuditDrawer").classList.remove("open");
+document.querySelectorAll("#langSeg button").forEach(b => b.onclick = () => {
+  activeLang = b.dataset.lang;
+  document.querySelectorAll("#langSeg button").forEach(x => x.classList.toggle("active", x === b));
+  renderApprove(); renderHold();
+});
+document.querySelectorAll("#holdSeg button").forEach(b => b.onclick = () => {
+  activeHold = b.dataset.hm;
+  document.querySelectorAll("#holdSeg button").forEach(x => x.classList.toggle("active", x === b));
+  renderHold();
+});
+document.getElementById("chkErrata").onchange = renderLab;
+document.querySelectorAll("#guardBtns button").forEach(b => b.onclick = () => renderGuard(b.dataset.g));
+
+renderAll();
+renderGuard("tip");
+</script>
+</body>
+</html>
