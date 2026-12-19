@@ -147,6 +147,87 @@
   footer.page-foot { max-width: 1240px; margin: 0 auto; padding: 16px 24px 30px; border-top: 1px solid var(--line); font-size: 11.5px; color: var(--muted); display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
   details summary { cursor: pointer; font-size: 12px; font-weight: 600; padding: 7px 0; list-style: none; display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
   details summary::-webkit-details-marker { display: none; }
+
+
+  /* ── GoalPilot UI polish · presentation only (no markup, rules or calculations changed) ── */
+  :root {
+    --bg: #f5f8f5;
+    --surface: #ffffff;
+    --surface-2: #edf3ee;
+    --ink: #14251b;
+    --ink-2: #405448;
+    --muted: #718278;
+    --line: #dce7df;
+    --line-strong: #183b29;
+    --accent: #16834a;
+    --accent-dark: #106638;
+    --accent-soft: #e4f5e9;
+    --sans: Inter, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+  }
+  html { scroll-behavior: smooth; background: var(--bg); }
+  body { background: radial-gradient(ellipse at 12% 0%, rgba(208,239,218,.46), transparent 34%), var(--bg); color:var(--ink); }
+  header { background:rgba(250,253,250,.88); border-bottom-color:rgba(220,231,223,.9); box-shadow:0 4px 24px rgba(20,50,30,.035); }
+  .header-in { max-width:1440px; padding:14px 30px; }
+  .brand { gap:12px; }
+  .brand-mark { width:34px;height:34px;border-radius:11px;background:linear-gradient(145deg,#1a9a57,#116738);box-shadow:0 5px 12px rgba(22,131,74,.2);font-size:15px; }
+  .brand-title { font-size:14.5px;font-weight:750;letter-spacing:-.025em; }
+  .brand-sub { font-size:11px;letter-spacing:.01em; }
+  nav { gap:4px; }
+  nav button { padding:8px 12px;border-radius:9px;font-size:12px; }
+  nav button.active { background:var(--accent);border-color:var(--accent);box-shadow:0 3px 9px rgba(22,131,74,.16); }
+  nav button:hover { background:var(--accent-soft);color:var(--accent-dark); }
+  main { max-width:1440px;padding:34px 30px 76px; }
+  .page-head { border-bottom-color:var(--line);padding-bottom:20px;margin-bottom:28px; }
+  .kicker { color:#64806d;font-size:10px;letter-spacing:.105em;font-weight:650; }
+  h1 { font-size:clamp(23px,2.3vw,31px);font-weight:760;letter-spacing:-.045em;line-height:1.15; }
+  .lead { color:#53685a;font-size:14px;line-height:1.65;margin-top:9px; }
+  .tag { border-radius:6px;background:#f0f5f1;border-color:#dce7df;color:#486251; }
+  .tag-dark { background:var(--accent);border-color:var(--accent);color:#fff; }
+  .tag-outline { border-color:#8eb69a;color:var(--accent-dark);background:#fff; }
+  .tag-req { border-color:#c78c37;color:#98621a;background:#fff8e9; }
+  .workbench { grid-template-columns:minmax(320px,410px) minmax(0,1fr);gap:clamp(24px,3.3vw,48px); }
+  .phone-stage { filter:drop-shadow(0 18px 32px rgba(22,53,31,.09)); }
+  .phone { border:1px solid #d7e3da;border-radius:32px;background:#fff;box-shadow:0 0 0 5px rgba(255,255,255,.7),0 0 0 6px rgba(202,220,207,.45); }
+  .phone-status { background:#fbfdfb;border-bottom-color:#e9f0eb;padding:14px 22px 10px; }
+  .phone-status .dot { background:var(--accent);box-shadow:0 0 0 3px #e1f4e7; }
+  .phone-body { padding:21px 20px 17px;gap:15px; }
+  .ph-h { font-size:19px;font-weight:750;letter-spacing:-.035em; }
+  .ph-sub { line-height:1.55;color:#52675a; }
+  .phone-footer { background:#f7faf7;border-top-color:#e4ede6; }
+  .btn { border-radius:10px;padding:10px 14px;border-color:#d5e2d8;font-weight:650;transition:transform .16s,box-shadow .16s,background .16s; }
+  .btn:hover { transform:translateY(-1px);box-shadow:0 4px 10px rgba(20,50,30,.07);background:#f3f8f4; }
+  .btn-primary { background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 4px 10px rgba(22,131,74,.13); }
+  .btn-primary:hover { background:var(--accent-dark);border-color:var(--accent-dark);color:#fff; }
+  .btn-ghost { background:#fff;border-color:var(--line); }
+  .chip { border-color:#dce7df;background:#fff;color:#52675a;border-radius:8px;padding:6px 10px;transition:all .14s; }
+  .chip:hover { border-color:#8eb69a;background:#f0f8f2;color:var(--accent-dark); }
+  .chip.active { background:var(--accent-soft);border-color:#8fc5a0;color:var(--accent-dark);font-weight:700; }
+  .seg { border-color:#dce7df;border-radius:9px;background:#f5f8f5;padding:3px; }
+  .seg button { border-radius:6px;background:transparent; }
+  .seg button.active { background:var(--accent); }
+  .band { background:#f5f9f5;border-color:#dce7df;border-radius:12px; }
+  .band-dark { background:linear-gradient(140deg,#173d29,#102d1e);border-radius:12px; }
+  .rows { border-top-color:#dce7df; }
+  .row { border-bottom-color:#e5ede7; }
+  .spec-panel { gap:22px; }
+  .spec-block { border-top:2px solid #a7c8b1;padding-top:15px; }
+  .spec-title { color:#284a34;letter-spacing:.045em; }
+  .param-grid { gap:12px; }
+  .field label { font-weight:600;color:#6a7f70; }
+  .field input,.field select,textarea { border-color:#dce7df;border-radius:9px;padding:9px 11px;background:#fff;transition:border .15s,box-shadow .15s; }
+  .field input:focus,.field select:focus,textarea:focus { border-color:#65a87b;box-shadow:0 0 0 3px rgba(22,131,74,.09);outline:none; }
+  .tbl-wrap { border-top-color:#9fc4aa;border-radius:10px 10px 0 0; }
+  th { color:#607768;background:#f5f9f5; }
+  td { border-bottom-color:#e5ede7; }
+  tr.hl td { background:#eaf5ed; }
+  .cell-fix { background:#e2f1e6;border-left-color:var(--accent); }
+  .log-item { background:#eff7f1;border-left-color:var(--accent);border-radius:0 7px 7px 0; }
+  .chart-wrap { border-color:#dce7df;border-radius:14px;background:linear-gradient(180deg,#fff,#fbfdfb);box-shadow:0 4px 18px rgba(20,50,30,.025); }
+  .chart-tip { background:#173d29;border-radius:9px;box-shadow:0 6px 18px rgba(0,0,0,.12); }
+  details summary { border-color:#e0e9e2; }
+  @media (max-width:940px) { .header-in,main { padding-left:20px;padding-right:20px; } .workbench { gap:30px; } }
+  @media (max-width:560px) { .header-in { padding:12px 14px; } main { padding:24px 14px 48px; } .page-head { margin-bottom:22px; } h1 { font-size:24px; } .phone { border-radius:26px; } .phone-body { padding:17px 15px; } nav button { padding:7px 9px;font-size:11px; } }
+
 </style>
 </head>
 <body>
